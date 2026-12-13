@@ -577,6 +577,7 @@ function deepLink() {
       WANTED.push(one);
       $('#nWant').textContent = WANTED.length;
       switchTab('want');
+      render();   // 已在「悬赏中」页签时 switchTab 不会重绘，兜底列表要立刻带上这条
       openDetail(one);
     })
     .catch(() => { $('#count').textContent = '没有找到编号 ' + id + ' 的应用'; });
