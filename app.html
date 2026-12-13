@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>腕表应用库 · 应用详情</title>
+<!--
+  腕连助手 App 的「分享 / 复制网页链接」用的就是 app.html?id=<编号>。
+  本站是单文件页面，详情是 index.html 里的弹层，没有独立的详情页，
+  所以这里只负责把编号转发回首页，由首页的深链逻辑打开对应应用。
+-->
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var id = q.get('id') || q.get('app') || '';
+  if (!id) {
+    var m = location.hash.replace(/^#/, '').match(/^(?:app[-\/])?(\d+)$/);
+    if (m) id = m[1];
+  }
+  location.replace('./' + (id ? '?id=' + encodeURIComponent(id) : ''));
+})();
+</script>
+</head>
+<body style="font:14px/1.9 system-ui,-apple-system,'Microsoft YaHei',sans-serif;background:#0a0d12;color:#dbe7f4;padding:28px">
+正在打开应用详情… 若没有自动跳转请<a href="./" style="color:#8fd7ff">回到首页</a>。
+<noscript>本站详情依赖 JavaScript，请开启后重试，或直接在<a href="./" style="color:#8fd7ff">首页</a>搜索应用名。</noscript>
+</body>
+</html>

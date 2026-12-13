@@ -395,6 +395,7 @@ function closeAll() {
   $('#picker').classList.remove('on');
   $('#mask').classList.remove('on');
   $('#mask').dataset.owner = '';
+  syncUrl('');
 }
 
 function openDetail(a) {
@@ -450,6 +451,7 @@ function openDetail(a) {
     img.onclick = () => { $('#zoomimg').src = img.src; $('#zoom').classList.add('on'); };
   });
   $('#detail').scrollTop = 0;
+  syncUrl(a.id);
 }
 
 $('#grid').onclick = e => {
@@ -526,10 +528,64 @@ document.addEventListener('keydown', e => {
   if (e.key === '/' && document.activeElement !== $('#q')) { e.preventDefault(); $('#q').focus(); }
 });
 
+/* ==========================================================
+   分享链接深链：App 内「分享 / 复制网页链接」给出的是
+   watchapp/app.html?id=<编号>，app.html 只把编号转回本页，
+   真正打开详情弹层的逻辑在这里。反过来，打开/关闭详情也会
+   把编号写回地址栏，浏览器里直接复制地址就能分享。
+   ========================================================== */
+function linkId() {
+  let id = '';
+  try { id = new URLSearchParams(location.search).get('id') || ''; } catch (e) {}
+  if (!id) {
+    const m = location.hash.replace(/^#/, '').match(/^(?:app[-\/])?(\d+)$/);
+    if (m) id = m[1];
+  }
+  return id;
+}
+function appById(id) {
+  const s = String(id);
+  return DOWNLOADED.find(a => String(a.id) === s) || WANTED.find(a => String(a.id) === s) || null;
+}
+function switchTab(name) {
+  const t = document.querySelector('.tab[data-tab="' + name + '"]');
+  // 点 tab 会顺带 render，详情要在其后打开
+  if (t && !t.classList.contains('on')) t.click();
+}
+function syncUrl(id) {
+  try {
+    history.replaceState(null, '', id ? location.pathname + '?id=' + encodeURIComponent(id) : location.pathname);
+  } catch (e) {
+    // 离线双击打开（file://）时不让报错影响主流程
+  }
+}
+function deepLink() {
+  const id = linkId();
+  if (!id) return;
+  const hit = appById(id);
+  if (hit) {
+    switchTab(DOWNLOADED.indexOf(hit) >= 0 ? 'dl' : 'want');
+    openDetail(hit);
+    return;
+  }
+  // 内嵌数据可能比 apps.json 落后（App 目录是实时拉 apps.json 的），兜底再查一次
+  fetch('apps.json', { cache: 'no-cache' })
+    .then(r => r.ok ? r.json() : null)
+    .then(j => {
+      const one = Array.isArray(j) ? j.find(x => String(x.id) === String(id)) : null;
+      if (!one) { $('#count').textContent = '没有找到编号 ' + id + ' 的应用'; return; }
+      WANTED.push(one);
+      $('#nWant').textContent = WANTED.length;
+      switchTab('want');
+      openDetail(one);
+    })
+    .catch(() => { $('#count').textContent = '没有找到编号 ' + id + ' 的应用'; });
+}
+
 $('#foot').innerHTML = '「悬赏中」共 ' + WANTED.length + ' 个应用 · 提交已签名 hap 与收款码至 ' + MAIL + '，邮件里写明应用名与手表型号；核对通过发放 0.1 元';
 render();
 /* 型号表可能比首屏慢一点，加载完再刷一次：让 GT7 等型号立刻从「悬赏」变「可下载」 */
-loadPkgs();
+loadPkgs().then(deepLink);
 </script>
 </body>
 </html>
